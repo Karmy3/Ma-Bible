@@ -1,98 +1,163 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import { ThemedText } from "@/components/themed-text";
+import { ThemedView } from "@/components/themed-view";
+import { StyleSheet } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import {Avatar as AvatarElement} from "react-native-elements";
 
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
-
-export default function HomeScreen() {
-  return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
+export default function HomeScreen(){
+  return(
+    <SafeAreaView style={styles.main}>
+      {/* Header */}
+      <ThemedView style={styles.header}>
+        <ThemedText style={styles.titleHeader}>
+          My BIBLE
+        </ThemedText>
         <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
+          Version Louis Segond
         </ThemedText>
       </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
-
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
+      {/* Body*/}
+      <ThemedView style={styles.body}>
+        <ThemedView style={styles.containerVerseOfTheDay}>
+          <ThemedText style={styles.titleVerseOfTheDay}>Verset du jour</ThemedText>
+          <ThemedText style={styles.textVerseOfTheDay}>
+            "Car Dieu a tant aime le monde qu'il a donne son Fils unique..."
+          </ThemedText>
+          <ThemedText style={styles.textVerseOfTheDayReference}>Jean 3:16</ThemedText>
+        </ThemedView>
+        <ThemedView style={styles.containerContinuation}>
+           <ThemedText style={styles.titleReading}>Continuer la lecture</ThemedText>
+           <ThemedView style={styles.containerReading}>
+            <ThemedView style={styles.avatarContinuation}>
+               <AvatarElement rounded title="Mt" containerStyle={{ backgroundColor: '#a4480a',justifyContent:'center' }} size={36}></AvatarElement>
+            </ThemedView>
+            <ThemedView style={styles.textContinuation}>
+              <ThemedText style={styles.titleVerse}>Matthieu 5</ThemedText>
+              <ThemedText style={styles.textTitle}>Les Beatitudes</ThemedText>
+              <ThemedText style={styles.textChapter}>Chapitre 5/29</ThemedText>
+            </ThemedView>
+           </ThemedView>
+        </ThemedView>
+        
+        <ThemedView style={styles.containerTestament}>
+          <ThemedText style={styles.titleTestament}>Acces rapide</ThemedText>
+          <ThemedView style={{flex:1,flexDirection:'column'}}>
+            <ThemedView style={{flex:1,flexDirection:'row',gap:15}}>
+              <ThemedView style={{flex:1,backgroundColor:"#a4480a" ,alignItems:'center',justifyContent:'center',borderRadius:10,borderColor:"#282727",borderWidth:2,padding:15}} >
+                <ThemedText style={{fontSize:20,fontWeight:'bold'}}>Ancien Testament</ThemedText>
+                <ThemedText style={{fontSize:10}}>39 livres</ThemedText>
+              </ThemedView>
+               <ThemedView style={{flex:1,backgroundColor:"#a4480a" ,alignItems:'center',justifyContent:'center',borderRadius:10,borderColor:"#282727",borderWidth:2,padding:15}} >
+                <ThemedText style={{fontSize:20,fontWeight:'bold'}} >Nouveau Testament</ThemedText>
+                <ThemedText style={{fontSize:10}} >27 livres</ThemedText>
+               </ThemedView>
+            </ThemedView>
+            <ThemedView style={{flex:1,flexDirection:'row',borderRadius:10,borderColor:"#282727",borderWidth:2,marginTop:15}}>
+              <ThemedView style={{flex:1,flexDirection:'column', alignItems:'center',justifyContent:'center'}}>
+                <ThemedText style={{color:"#a4480a", fontWeight:"bold", fontSize:20}}>12</ThemedText>
+                <ThemedText style={styles.textTitle} >Favoris</ThemedText>
+              </ThemedView>
+              <ThemedView style={{flex:1,flexDirection:'column', alignItems:'center',justifyContent:'center'}} >
+                <ThemedText style={{color:"#a4480a", fontWeight:"bold", fontSize:20}}>45</ThemedText>
+                <ThemedText style={styles.textTitle} >Jours lus</ThemedText>
+              </ThemedView>
+              <ThemedView style={{flex:1,flexDirection:'column', alignItems:'center',justifyContent:'center'}} >
+                <ThemedText style={{color:"#a4480a", fontWeight:"bold", fontSize:20}} >8%</ThemedText>
+                <ThemedText style={styles.textTitle} >Progression</ThemedText>
+              </ThemedView>
+            </ThemedView>
+          </ThemedView>
+          <ThemedView></ThemedView>
+        </ThemedView>
       </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
+  main:{
+    flex:1,
   },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
+  header:{
+    alignItems:'center',
+    justifyContent:'center',
+    fontFamily:'Poppins-Regular',
+    fontSize:20,
+    paddingTop:50,
+    backgroundColor:'#a4480a',
   },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
+  titleHeader:{
+    fontSize:20,
+    fontWeight:'bold'
   },
-});
+  textHeader:{
+    fontSize:16,
+  },
+  body:{
+    flex:1,
+    padding:15,
+  },
+  containerVerseOfTheDay:{
+    padding:15,
+    borderRadius:10,
+    borderColor:"#282727",
+    borderWidth:2,
+  },
+  titleVerseOfTheDay:{
+    fontSize:14,
+    fontWeight:'bold',
+    color:'#a4480a',
+  },
+  textVerseOfTheDay:{
+    fontSize:10,
+    fontStyle:'italic'
+  },
+  textVerseOfTheDayReference:{
+    fontSize:10,
+    color:'#a4480a'
+  },
+  containerContinuation:{
+    marginTop:15,
+  },
+  containerReading:{
+    flex:1,
+    flexDirection:'row',
+    borderRadius:10,
+    borderColor:"#282727",
+    borderWidth:2,
+    padding:15,
+    gap:15,
+  },
+  titleReading:{
+    fontSize:14,
+    fontWeight:'bold',
+    marginBottom:5,
+  },
+  avatarContinuation:{
+    alignItems:'center',
+    justifyContent:'center',
+  },
+  textContinuation:{
+    justifyContent:'center'
+  },
+  titleVerse:{
+    fontSize:14,
+    fontWeight:'bold',
+  },
+  textTitle:{
+    color:'#282727',
+    fontSize:12,
+  },
+  textChapter:{
+    fontSize:10,
+    color:'#a4480a'
+  },
+  containerTestament:{
+    marginTop:15
+  },
+  titleTestament:{
+    fontSize:14,
+    fontWeight:'bold',
+    marginBottom:5,
+  },
+})
