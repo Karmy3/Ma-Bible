@@ -42,20 +42,39 @@ export default function BookListScreen() {
     const booksMap = new Map();
     const data = bibleDataRaw as BibleChapter; 
 
+
     data.verses.forEach((v) => {
       if (!booksMap.has(v.book)) {
+        const originalName = v.book_name;
+        let displayName = originalName;
+        let shortName = "";
+
+        const match = originalName.match(/^(\d+)\s+(.+)$/);
+
+        if (match) {
+          const num = match[1]; // "1"
+          const name = match[2]; // "Jean"
+          
+          displayName = `${name} ${num}`; 
+          
+          // On prend la 1ère lettre en Maj, la 2ème en Min, puis le chiffre
+          const firstLetter = name.substring(0, 1).toUpperCase();
+          const secondLetter = name.substring(1, 2).toLowerCase();
+          shortName = firstLetter + secondLetter + num; // Résultat : "Jn1"
+        } else {
+          // Pour les livres simples (ex: Genèse -> Ge)
+          const first = originalName.substring(0, 1).toUpperCase();
+          const second = originalName.substring(1, 2).toLowerCase();
+          shortName = first + second;
+        }
+
         booksMap.set(v.book, {
           id: v.book,
-          name: v.book_name,
-          short: v.book_name.length > 2 ? v.book_name.substring(0, 2) : v.book_name,
+          name: displayName,
+          short: shortName, // Pas de toUpperCase() global ici pour garder le "n" minuscule
           category: getCategory(v.book),
-          chapters: 0,
           testament: v.book <= 39 ? 'AT' : 'NT',
         });
-      }
-      const currentBook = booksMap.get(v.book);
-      if (v.chapter > currentBook.chapters) {
-        currentBook.chapters = v.chapter;
       }
     });
 
