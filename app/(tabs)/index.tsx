@@ -16,6 +16,17 @@ export default function HomeScreen() {
   const [stats, setStats] = useState({ favorites: 0, daysRead: 45, progress: "8%" });
   const [lastRead, setLastRead] = useState({ book: "Matthieu", chapter: 5, totalChapters: 28 });
 
+  const dailyVerse = useMemo(() => {
+    const data = bibleDataRaw as BibleChapter;
+    const verses = data.verses;
+    
+    // On génère l'index basé sur la date
+    const daysSinceEpoch = Math.floor(Date.now() / 86400000);
+    const index = daysSinceEpoch % verses.length;
+    
+    return verses[index];
+  }, []); // Ne change qu'une fois par jour (au rechargement)
+
   // --- LOGIQUE DYNAMIQUE (MEMO) ---
   // On calcule le nombre de livres par testament une seule fois
   const bibleMeta = useMemo(() => {
@@ -60,10 +71,15 @@ export default function HomeScreen() {
         {/* SECTION : VERSET DU JOUR */}
         <View style={styles.containerVerseOfTheDay}>
           <Text style={styles.titleSectionCard}>Verset du jour</Text>
+          {/* Affichage dynamique du texte */}
           <Text style={styles.textVerse}>
-            "Car Dieu a tant aimé le monde qu'il a donné son Fils unique afin que quiconque croit en lui ne périsse point..."
+            "{dailyVerse.text.trim()}"
           </Text>
-          <Text style={styles.textReference}>Jean 3:16</Text>
+          
+          {/* Affichage dynamique de la référence */}
+          <Text style={styles.textReference}>
+            {dailyVerse.book_name} {dailyVerse.chapter}:{dailyVerse.verse}
+          </Text>
         </View>
 
         {/* SECTION : CONTINUER LA LECTURE */}
@@ -128,7 +144,6 @@ export default function HomeScreen() {
   );
 }
 
-// --- STYLES CORRIGÉS POUR MATCH LE DESIGN ---
 const styles = StyleSheet.create({
   main: { flex: 1, backgroundColor: '#FDF8F2' },
   header: { 
