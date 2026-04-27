@@ -19,7 +19,7 @@ export const FavoriteService = {
     const index = favorites.findIndex((f: any) => f.id === verseObj.id);
     
     if (index > -1) {
-      favorites.splice(index, 1); // Retirer si existe déjà
+      favorites.splice(index, 1);
     } else {
       favorites.unshift({ ...verseObj, addedAt: new Date().toISOString() });
     }

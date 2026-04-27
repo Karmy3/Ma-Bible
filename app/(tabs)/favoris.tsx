@@ -23,14 +23,14 @@ export default function FavorisScreen({}: any) {
     }
   };
 
-  // 2. IMPORTANT : Recharger les favoris à chaque fois que l'écran s'affiche
+  // 2. IMPORTANT : C'est qui recharger les favoris à chaque fois que l'écran s'affiche
   useFocusEffect(
     useCallback(() => {
       loadFavorites();
     }, [])
   );
 
-  // 3. Logique de tri (Inchangée mais fonctionnelle sur les vraies données)
+  // 3. Logique de tri
   const getFilteredData = () => {
     let data = [...favorites];
     if (activeTab === 'Récents') {
@@ -43,7 +43,6 @@ export default function FavorisScreen({}: any) {
   };
 
   const handlePressVerse = (item: any) => {
-    // 3. Remplace navigation.navigate par router.push
     router.push({
       pathname: "/(tabs)/read/[bookId]",
       params: { bookId: item.book, chapterId: item.chapter }

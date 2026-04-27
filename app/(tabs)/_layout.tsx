@@ -9,13 +9,13 @@ export default function TabLayout() {
   return (
     <Tabs
       screenOptions={{
-        // 1. La couleur de l'onglet ACTIF (remplace le bleu)
+        // 1. La couleur de l'onglet ACTIF
         tabBarActiveTintColor: '#8b4513', 
         
         // 2. La couleur de l'onglet INACTIF (gris par défaut)
         tabBarInactiveTintColor: '#999',
         
-        // 3. Style de la barre (optionnel : fond crème comme ton app)
+        // 3. Style de la barre
         tabBarStyle: {
           backgroundColor: '#FDF8F2', 
           borderTopWidth: 1,
@@ -24,7 +24,6 @@ export default function TabLayout() {
           paddingBottom: 8,
         },
         
-        // Cacher le header par défaut si tu utilises SafeAreaView dans tes pages
         headerShown: false,
       }}
     >
@@ -40,7 +39,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="read/index"
         options={{
-          title: 'Read',
+          title: 'Lire',
           tabBarIcon: ({ color }) => <IconSymbol size={28} name="book.fill" color={color} />,
         }}
       />
@@ -53,7 +52,7 @@ export default function TabLayout() {
       />
 
       <Tabs.Screen
-        name="search"
+        name="Rechercher"
         options={{
           title: 'Search',
           tabBarIcon: ({ color }) => <IconSymbol size={28} name="photo.fill" color={color} />,

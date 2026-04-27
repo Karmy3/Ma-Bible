@@ -105,7 +105,7 @@ export default function BookListScreen() {
     <TouchableOpacity 
       style={styles.bookCard}
       onPress={() => router.push({
-        pathname: "/(tabs)/read/[bookId]",
+        pathname: "/read/[bookId]",
         params: { bookId: item.id, chapterId: 1 }
       })}
     >

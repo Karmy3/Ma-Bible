@@ -1,13 +1,12 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { StyleSheet, View, Text, TouchableOpacity, ScrollView } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { useRouter } from 'expo-router';
-import { Avatar } from "react-native-elements";
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useFocusEffect } from 'expo-router'; // ou '@react-navigation/native'
 import bibleDataRaw from '@/assets/data/FR-Français/segond_1910.json';
-import { BibleChapter } from '@/type/read';
 import { LastRead } from '@/type/home';
+import { BibleChapter } from '@/type/read';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useFocusEffect, useRouter } from 'expo-router';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Avatar } from "react-native-elements";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function HomeScreen() {
   const router = useRouter();
@@ -18,7 +17,7 @@ export default function HomeScreen() {
     useCallback(() => {
       const calculateStats = async () => {
         try {
-          // 1. Calcul des Favoris (déjà fait, on récupère la longueur du tableau)
+          // 1. Calcul des Favoris
           const favsRaw = await AsyncStorage.getItem('@bible_favorites');
           const favoritesCount = favsRaw ? JSON.parse(favsRaw).length : 0;
 

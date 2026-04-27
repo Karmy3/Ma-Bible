@@ -2,7 +2,7 @@ import bibleDataRaw from '@/assets/data/FR-Français/segond_1910.json';
 import { BibleChapter } from '@/type/read';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useLocalSearchParams, useRouter, useFocusEffect } from 'expo-router'; // Correction Import
+import { useLocalSearchParams, useRouter, useFocusEffect,useNavigation } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -12,6 +12,7 @@ const bibleData = bibleDataRaw as BibleChapter;
 export default function ReadingScreen() {
   const router = useRouter();
   const params = useLocalSearchParams();
+  const navigation = useNavigation();
   
   const bookId = params.bookId ? parseInt(params.bookId as string) : 1;
   const chapterId = params.chapterId ? parseInt(params.chapterId as string) : 1;
@@ -101,7 +102,13 @@ export default function ReadingScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()}>
+        <TouchableOpacity onPress={() => {
+          if (navigation.canGoBack()) {
+            navigation.goBack();
+          } else {
+            router.replace('/(tabs)'); 
+          }
+        }}>
           <Ionicons name="arrow-back" size={24} color="white" />
         </TouchableOpacity>
         <View style={styles.headerTitleContainer}>
@@ -180,7 +187,8 @@ const styles = StyleSheet.create({
     borderRadius: 8
   },
   favoriteHighlight: { 
-    backgroundColor: '#FDF6E3', // Jaune pâle maquette
+    backgroundColor: '#FDF6E3',
+    
     borderWidth: 1,
     borderColor: '#F0E3BC'
   },
