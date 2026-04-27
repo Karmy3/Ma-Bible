@@ -5,3 +5,10 @@ export interface BibleData {
   };
   verses: any[];
 }
+export interface LastRead {
+  bookId: string;
+  bookName: string;
+  chapterNum: string;
+  totalChapters: number;
+  chapterTitle?: string | null; 
+}

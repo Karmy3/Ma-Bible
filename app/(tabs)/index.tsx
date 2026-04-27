@@ -1,20 +1,19 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { StyleSheet, View, Text, TouchableOpacity, ScrollView } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from 'expo-router';
 import { Avatar } from "react-native-elements";
 import AsyncStorage from '@react-native-async-storage/async-storage';
-
-// Import de tes données et types
+import { useFocusEffect } from 'expo-router'; // ou '@react-navigation/native'
 import bibleDataRaw from '@/assets/data/FR-Français/segond_1910.json';
 import { BibleChapter } from '@/type/read';
+import { LastRead } from '@/type/home';
 
 export default function HomeScreen() {
   const router = useRouter();
 
   // --- ÉTAT (STATE) ---
   const [stats, setStats] = useState({ favorites: 0, daysRead: 45, progress: "8%" });
-  const [lastRead, setLastRead] = useState({ book: "Matthieu", chapter: 5, totalChapters: 28 });
 
   const dailyVerse = useMemo(() => {
     const data = bibleDataRaw as BibleChapter;
@@ -41,6 +40,35 @@ export default function HomeScreen() {
 
     return { atCount: booksAT.size, ntCount: booksNT.size };
   }, []);
+
+  const [lastRead, setLastRead] = useState<LastRead>({
+    bookId: "1",
+    bookName: "Genèse",
+    chapterNum: "1",
+    totalChapters: 50,
+    chapterTitle: "La Création"
+  });
+
+  useFocusEffect(
+    useCallback(() => {
+      const loadLastPosition = async () => {
+        try {
+          const savedPosition = await AsyncStorage.getItem('@bible:last_position');
+          if (savedPosition) {
+            setLastRead(JSON.parse(savedPosition));
+          }
+        } catch (e) {
+          console.error("Erreur de rafraîchissement", e);
+        }
+      };
+
+     loadLastPosition();
+
+      return () => {
+        // console.log("L'écran d'accueil a perdu le focus");
+      };
+    }, [])
+  );
 
   // --- CHARGEMENT DES DONNÉES (STORAGE) ---
   useEffect(() => {
@@ -76,7 +104,7 @@ export default function HomeScreen() {
             params: { 
               bookId: dailyVerse.book.toString(), 
               chapterId: dailyVerse.chapter.toString(),
-              verseId: dailyVerse.verse.toString() // <-- On ajoute le verset précis ici
+              verseId: dailyVerse.verse.toString()
             }
           })}
         >
@@ -97,18 +125,26 @@ export default function HomeScreen() {
         <Text style={styles.titleSection}>Continuer la lecture</Text>
         <TouchableOpacity 
           style={styles.containerReading}
-          onPress={() => router.push({ pathname: "/(tabs)/read/[bookId]", params: { bookId: "40", chapterId: "5" }})}
+          onPress={() => router.push({ 
+            pathname: "/(tabs)/read/[bookId]", 
+            params: { 
+              bookId: lastRead?.bookId?.toString() || "1", 
+              chapterId: lastRead?.chapterNum?.toString() || "1" 
+            } 
+          })}
         >
           <Avatar 
             rounded 
-            title="Mt" 
+            title={lastRead.bookName.substring(0, 2)} 
             containerStyle={{ backgroundColor: '#8b4513' }} 
             size={45} 
           />
           <View style={styles.textContinuation}>
-            <Text style={styles.bookTitle}>{lastRead.book} {lastRead.chapter}</Text>
-            <Text style={styles.subTitle}>Les Béatitudes</Text>
-            <Text style={styles.chapterInfo}>Chapitre {lastRead.chapter} / {lastRead.totalChapters}</Text>
+            <Text style={styles.bookTitle}>{lastRead.bookName} {lastRead.chapterNum}</Text>
+            <Text style={styles.subTitle}>
+              {lastRead?.chapterTitle ? lastRead.chapterTitle : lastRead?.bookName}
+            </Text>
+            <Text style={styles.chapterInfo}>Chapitre {lastRead.chapterNum} / {lastRead.totalChapters}</Text>
           </View>
         </TouchableOpacity>
 

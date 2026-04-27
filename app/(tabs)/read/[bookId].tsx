@@ -2,42 +2,68 @@ import bibleDataRaw from '@/assets/data/FR-Français/segond_1910.json';
 import { BibleChapter } from '@/type/read';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useFocusEffect } from '@react-navigation/native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import React, { useCallback, useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useLocalSearchParams, useRouter, useFocusEffect } from 'expo-router'; // Correction Import
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from "react-native-safe-area-context";
 
 const bibleData = bibleDataRaw as BibleChapter;
 
-export default function ReadingScreen({}: any) {
+export default function ReadingScreen() {
   const router = useRouter();
   const params = useLocalSearchParams();
   
   const bookId = params.bookId ? parseInt(params.bookId as string) : 1;
   const chapterId = params.chapterId ? parseInt(params.chapterId as string) : 1;
-  
 
   const [verses, setVerses] = useState<any[]>([]);
   const [favorites, setFavorites] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const bibleData = bibleDataRaw as BibleChapter;
-  
 
-  //Charger les versets du chapitre uniquement
-  useEffect(() => {
-    const loadChapter = () => {
-      setLoading(true);
-      // Filtrage immédiat pour ne pas saturer la RAM
-      const chapterContent = bibleData.verses.filter(
-        (v: any) => v.book === bookId && v.chapter === chapterId
-      );
-      setVerses(chapterContent);
-      setLoading(false);
+  // 1. CALCUL DYNAMIQUE DES INFOS DU LIVRE
+  const currentBook = useMemo(() => {
+    const bId = Number(bookId);
+    const bookVerses = bibleData.verses.filter(v => v.book === bId);
+    if (bookVerses.length === 0) return null;
+
+    return {
+      name: bookVerses[0].book_name,
+      maxChapter: Math.max(...bookVerses.map(v => v.chapter))
     };
-    loadChapter();
+  }, [bookId]);
+
+  // 2. SAUVEGARDE AUTOMATIQUE (DYNAMIQUE)
+  useEffect(() => {
+    const syncProgress = async () => {
+      if (currentBook && bookId && chapterId) {
+        const position = {
+          bookId: bookId.toString(),
+          bookName: currentBook.name,
+          chapterNum: chapterId.toString(),
+          totalChapters: currentBook.maxChapter
+        };
+        try {
+          await AsyncStorage.setItem('@bible:last_position', JSON.stringify(position));
+          console.log(`Sauvegardé : ${currentBook.name} ${chapterId}`);
+        } catch (error) {
+          console.error("Erreur AsyncStorage:", error);
+        }
+      }
+    };
+    syncProgress();
+  }, [bookId, chapterId, currentBook]);
+
+  // 3. CHARGEMENT DES VERSETS
+  useEffect(() => {
+    setLoading(true);
+    const chapterContent = bibleData.verses.filter(
+      (v: any) => v.book === bookId && v.chapter === chapterId
+    );
+    setVerses(chapterContent);
+    setLoading(false);
   }, [bookId, chapterId]);
 
+  // 4. FAVORIS
   const loadFavorites = async () => {
     const saved = await AsyncStorage.getItem('@bible_favorites');
     setFavorites(saved ? JSON.parse(saved) : []);
@@ -50,62 +76,49 @@ export default function ReadingScreen({}: any) {
   );
 
   const handleToggleFavorite = async (verse: any) => {
-    try {
-      const saved = await AsyncStorage.getItem('@bible_favorites');
-      let currentFavs = saved ? JSON.parse(saved) : [];
-      
-      const favId = `${verse.book}-${verse.chapter}-${verse.verse}`;
-      const index = currentFavs.findIndex((f: any) => f.id === favId);
+    const favId = `${verse.book}-${verse.chapter}-${verse.verse}`;
+    let currentFavs = [...favorites];
+    const index = currentFavs.findIndex((f: any) => f.id === favId);
 
-      if (index > -1) {
-        currentFavs.splice(index, 1);
-      } else {
-        currentFavs.push({
-          ...verse,
-          id: favId,
-          addedDate: Date.now(),
-        });
-      }
-
-      await AsyncStorage.setItem('@bible_favorites', JSON.stringify(currentFavs));
-      setFavorites([...currentFavs]);
-    } catch (e) {
-      console.error(e);
+    if (index > -1) {
+      currentFavs.splice(index, 1);
+    } else {
+      currentFavs.push({ ...verse, id: favId, addedDate: Date.now() });
     }
+
+    await AsyncStorage.setItem('@bible_favorites', JSON.stringify(currentFavs));
+    setFavorites(currentFavs);
   };
 
-  if (loading) return <View style={styles.container}><Text>Chargement...</Text></View>;
+  if (loading || !currentBook) {
+    return (
+      <View style={[styles.container, { justifyContent: 'center' }]}>
+        <ActivityIndicator size="large" color="#8b4513" />
+      </View>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.container}>
-      {/* Header*/}
       <View style={styles.header}>
-        {/* BOUTON RETOUR */}
         <TouchableOpacity onPress={() => router.back()}>
           <Ionicons name="arrow-back" size={24} color="white" />
         </TouchableOpacity>
         <View style={styles.headerTitleContainer}>
-          <Text style={styles.bookTitle}>{verses[0]?.book_name} {chapterId}</Text>
+          <Text style={styles.bookTitle}>{currentBook.name} {chapterId}</Text>
           <Text style={styles.subTitle}>Version Louis Segond</Text>
         </View>
         <Ionicons name="bookmark-outline" size={24} color="white" />
       </View>
 
-      {/* Sélecteur de chapitre */}
       <View style={styles.chapterBar}>
         <Text style={styles.chapterNav}>‹ Ch. {chapterId - 1}</Text>
-        <Text style={styles.currentChapLabel}>Chapitre {chapterId} / 28</Text>
+        <Text style={styles.currentChapLabel}>Chapitre {chapterId} / {currentBook.maxChapter}</Text>
         <Text style={styles.chapterNav}>Ch. {chapterId + 1} ›</Text>
       </View>
 
       <ScrollView contentContainerStyle={styles.scrollContent}>
-        {/* TITRE */}
-        {verses[0]?.title ? (
-          <Text style={styles.mainChapterTitle}>{verses[0].title}</Text>
-        ) : (
-          // Optionnel : Afficher le nom du livre si pas de titre spécifique
-          <Text style={styles.mainChapterTitle}>{verses[0]?.book_name}</Text>
-        )}
+        <Text style={styles.mainChapterTitle}>{verses[0]?.title || currentBook.name}</Text>
         
         {verses.map((v, index) => {
           const isFav = favorites.some(f => f.id === `${v.book}-${v.chapter}-${v.verse}`);
@@ -124,11 +137,6 @@ export default function ReadingScreen({}: any) {
           );
         })}
       </ScrollView>
-
-      {/* Bouton flottant Aa */}
-      <TouchableOpacity style={styles.fab}>
-        <Text style={styles.fabText}>Aa</Text>
-      </TouchableOpacity>
     </SafeAreaView>
   );
 }
