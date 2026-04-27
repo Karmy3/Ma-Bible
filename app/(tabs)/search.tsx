@@ -1,104 +1,113 @@
-import React, { useState } from 'react';
-import { View, TextInput, FlatList, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-// Import direct pour éviter les erreurs de types et gagner en performance
 import bibleDataRaw from '@/assets/data/FR-Français/segond_1910.json';
-import { BibleVerse, BibleJson } from '@/type/search';
+import { BibleJson, BibleVerse } from '@/type/search';
+import { Ionicons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router'; // Pour la navigation
+import React, { useEffect, useState } from 'react'; // Vérifie bien l'import de useEffect ici
+import { FlatList, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 const bibleData = bibleDataRaw as BibleJson;
 
 export default function SearchScreen() {
-  const [query, setQuery] = useState('');
-  const [results, setResults] = useState<BibleVerse[]>([]);
-  const [activeFilter, setActiveFilter] = useState('Tout');
+    const router = useRouter();
+    const [query, setQuery] = useState('');
+    const [activeFilter, setActiveFilter] = useState('Tout');
+    const [results, setResults] = useState<BibleVerse[]>([]);
+    const [totalFound, setTotalFound] = useState(0);
 
-  const handleSearch = (text: string) => {
-    setQuery(text);
-    if (text.length < 3) {
-      setResults([]);
-      return;
-    }
+    // Le filtrage automatique
+    useEffect(() => {
+        if (query.length < 3) {
+            setResults([]);
+            return;
+        }
 
-    // Recherche optimisée sur le tableau à plat (verses)
-    const filtered = bibleData.verses.filter((v) => {
-      const matchText = v.text.toLowerCase().includes(text.toLowerCase());
-      
-      // Logique des filtres A.T. et N.T.
-      if (activeFilter === 'A. Testament') return matchText && v.book <= 39;
-      if (activeFilter === 'N. Testament') return matchText && v.book > 39;
-      return matchText;
-    });
-
-    setResults(filtered.slice(0, 50)); // Limite pour la performance
-  };
-
-  const renderItem = ({ item }: { item: BibleVerse }) => (
-
-    <View style={styles.card}>
-      <Text style={styles.ref}>{item.book_name} {item.chapter}:{item.verse}</Text>
-      <Text style={styles.preview}>
-        {item.text}
-      </Text>
-      <Text style={styles.testamentTag}>{item.book <= 39 ? 'A.T.' : 'N.T.'}</Text>
-    </View>
-  );
-
-  return (
-    <SafeAreaView style={styles.container}>
+        const filtered = bibleData.verses.filter((v) => {
+            const matchText = v.text.toLowerCase().includes(query.toLowerCase());
+            
+            if (activeFilter === 'A. Testament') return matchText && v.book <= 39;
+            if (activeFilter === 'N. Testament') return matchText && v.book > 39;
+            return matchText;
+        });
         
-        <View >
-        {/* Header */}
-        <View style={styles.header}>
-            <Text style={styles.headerTitle}>Rechercher</Text>
-        </View>
+        // 1. On filtre la totalité
+        const allMatches = bibleData.verses.filter((v) => {
+            const matchText = v.text.toLowerCase().includes(query.toLowerCase());
+            if (activeFilter === 'A. Testament') return matchText && v.book <= 39;
+            if (activeFilter === 'N. Testament') return matchText && v.book > 39;
+            return matchText;
+        });
 
-        <View style={styles.searchSection}>
-            {/* Barre de recherche */}
-            <View style={styles.searchBox}>
-            <Ionicons name="search" size={20} color="#A4480A" style={{ marginRight: 10 }} />
-            <TextInput 
-                placeholder="Rechercher un mot..." 
-                value={query}
-                onChangeText={handleSearch}
-                style={styles.input}
-                placeholderTextColor="#999"
+        // 2. On enregistre le VRAI nombre total (ex: 2450)
+        setTotalFound(allMatches.length);
+
+        // 3. On n'affiche que les 100 premiers pour la performance
+        setResults(filtered.slice(0, 100));
+    }, [query, activeFilter]);
+    
+
+    const renderItem = ({ item }: { item: BibleVerse }) => (
+        <TouchableOpacity 
+            style={styles.card}
+            onPress={() => router.push({
+                pathname: "/(tabs)/read/[bookId]",
+                params: { bookId: item.book, chapterId: item.chapter }
+            })}
+        >
+            <Text style={styles.ref}>{item.book_name} {item.chapter}:{item.verse}</Text>
+            <Text style={styles.preview}>{item.text}</Text>
+            <Text style={styles.testamentTag}>{item.book <= 39 ? 'A.T.' : 'N.T.'}</Text>
+        </TouchableOpacity>
+    );
+
+    return (
+        <SafeAreaView style={styles.container}>
+            <View style={styles.header}>
+                <Text style={styles.headerTitle}>Rechercher</Text>
+            </View>
+
+            <View style={styles.searchSection}>
+                <View style={styles.searchBox}>
+                    <Ionicons name="search" size={20} color="#A4480A" style={{ marginRight: 10 }} />
+                    <TextInput 
+                        placeholder="Rechercher un mot..." 
+                        value={query}
+                        onChangeText={setQuery}
+                        style={styles.input}
+                        placeholderTextColor="#999"
+                    />
+                    {query.length > 0 && (
+                        <TouchableOpacity onPress={() => setQuery('')}>
+                            <Ionicons name="close-circle" size={20} color="#CCC" />
+                        </TouchableOpacity>
+                    )}
+                </View>
+
+                <Text style={styles.count}>{totalFound} résultats trouvés (Affichage des 100 premiers)</Text>
+
+                <View style={styles.filterContainer}>
+                    {['Tout', 'A. Testament', 'N. Testament'].map((filter) => (
+                        <TouchableOpacity 
+                            key={filter} 
+                            style={[styles.filterBtn, activeFilter === filter && styles.filterBtnActive]}
+                            onPress={() => setActiveFilter(filter)}
+                        >
+                            <Text style={[styles.filterText, activeFilter === filter && styles.filterTextActive]}>
+                                {filter}
+                            </Text>
+                        </TouchableOpacity>
+                    ))}
+                </View>
+            </View>
+            
+            <FlatList 
+                data={results}
+                renderItem={renderItem}
+                keyExtractor={(item, index) => index.toString()}
+                contentContainerStyle={{ paddingBottom: 20 }}
             />
-            {query.length > 0 && (
-                <TouchableOpacity onPress={() => handleSearch('')}>
-                <Ionicons name="close-circle" size={20} color="#CCC" />
-                </TouchableOpacity>
-            )}
-            </View>
-
-            <Text style={styles.count}>{results.length} résultats pour "{query}"</Text>
-
-            {/* Filtres */}
-            <View style={styles.filterContainer}>
-            {['Tout', 'A. Testament', 'N. Testament'].map((filter) => (
-                <TouchableOpacity 
-                key={filter} 
-                style={[styles.filterBtn, activeFilter === filter && styles.filterBtnActive]}
-                onPress={() => setActiveFilter(filter)}
-                >
-                <Text style={[styles.filterText, activeFilter === filter && styles.filterTextActive]}>
-                    {filter}
-                </Text>
-                </TouchableOpacity>
-            ))}
-            </View>
-        </View>
-        
-        <FlatList 
-            data={results}
-            renderItem={renderItem}
-            keyExtractor={(item, index) => index.toString()}
-            contentContainerStyle={{ paddingBottom: 20 }}
-        />
-        </View>
-  
-    </SafeAreaView>
-  );
+        </SafeAreaView>
+    );
 }
 
 const styles = StyleSheet.create({
