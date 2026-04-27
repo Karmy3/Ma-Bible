@@ -69,8 +69,19 @@ export default function HomeScreen() {
       <ScrollView style={styles.body} showsVerticalScrollIndicator={false}>
         
         {/* SECTION : VERSET DU JOUR */}
-        <View style={styles.containerVerseOfTheDay}>
+        <TouchableOpacity 
+          style={styles.containerVerseOfTheDay}
+          onPress={() => router.push({ 
+            pathname: "/(tabs)/read/[bookId]", 
+            params: { 
+              bookId: dailyVerse.book.toString(), 
+              chapterId: dailyVerse.chapter.toString(),
+              verseId: dailyVerse.verse.toString() // <-- On ajoute le verset précis ici
+            }
+          })}
+        >
           <Text style={styles.titleSectionCard}>Verset du jour</Text>
+          
           {/* Affichage dynamique du texte */}
           <Text style={styles.textVerse}>
             "{dailyVerse.text.trim()}"
@@ -80,7 +91,7 @@ export default function HomeScreen() {
           <Text style={styles.textReference}>
             {dailyVerse.book_name} {dailyVerse.chapter}:{dailyVerse.verse}
           </Text>
-        </View>
+        </TouchableOpacity>
 
         {/* SECTION : CONTINUER LA LECTURE */}
         <Text style={styles.titleSection}>Continuer la lecture</Text>
