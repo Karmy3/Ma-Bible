@@ -13,7 +13,45 @@ export default function HomeScreen() {
   const router = useRouter();
 
   // --- ÉTAT (STATE) ---
-  const [stats, setStats] = useState({ favorites: 0, daysRead: 45, progress: "8%" });
+  const [stats, setStats] = useState({ favorites: 0, daysRead: 0, progress: "0%" });
+  useFocusEffect(
+    useCallback(() => {
+      const calculateStats = async () => {
+        try {
+          // 1. Calcul des Favoris (déjà fait, on récupère la longueur du tableau)
+          const favsRaw = await AsyncStorage.getItem('@bible_favorites');
+          const favoritesCount = favsRaw ? JSON.parse(favsRaw).length : 0;
+
+          // 2. Calcul du Progrès (Basé sur le nombre de chapitres lus enregistrés)
+          const readHistoryRaw = await AsyncStorage.getItem('@bible:read_history');
+          const readHistory = readHistoryRaw ? JSON.parse(readHistoryRaw) : [];
+          /*
+            Si on lit Genèse 1, on a $1 / 1189 \approx 0.08\%$.
+            Si on list toute la Genèse (50 chapitres), on a $50 / 1189 \approx 4.2\%$.
+          */
+          // La Bible Segond contient 1189 chapitres au total
+          const totalChapters = 1189;
+          const chaptersReadCount = readHistory.length;
+          const progressPercentage = ((chaptersReadCount / totalChapters) * 100).toFixed(1);
+
+          // 3. Calcul des Jours lus (Basé sur les dates de connexion uniques)
+          //L'historique des jours augmente de 1 chaque fois qu'on change de jour calendaire.
+          const daysHistoryRaw = await AsyncStorage.getItem('@bible:days_history');
+          const daysHistory = daysHistoryRaw ? JSON.parse(daysHistoryRaw) : [];
+
+          setStats({
+            favorites: favoritesCount,
+            daysRead: daysHistory.length,
+            progress: `${progressPercentage}%`
+          });
+        } catch (e) {
+          console.error("Erreur calcul stats", e);
+        }
+      };
+
+      calculateStats();
+    }, [])
+  );
 
   const dailyVerse = useMemo(() => {
     const data = bibleDataRaw as BibleChapter;
