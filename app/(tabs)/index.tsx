@@ -1,184 +1,203 @@
-import { ThemedText } from "@/components/themed-text";
-import { ThemedView } from "@/components/themed-view";
-import { loadBibleData } from "@/services/bibleService";
-import React, { useState, useEffect } from 'react';
-import { StyleSheet, View } from "react-native";
-import { Avatar as AvatarElement } from "react-native-elements";
+import React, { useState, useEffect, useMemo } from 'react';
+import { StyleSheet, View, Text, TouchableOpacity, ScrollView } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useRouter } from 'expo-router';
+import { Avatar } from "react-native-elements";
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { BibleData } from "@/type/home";
+
+// Import de tes données et types
+import bibleDataRaw from '@/assets/data/FR-Français/segond_1910.json';
+import { BibleChapter } from '@/type/read';
 
 export default function HomeScreen() {
-  const [version, setVersion] = useState("...");
+  const router = useRouter();
+
+  // --- ÉTAT (STATE) ---
   const [stats, setStats] = useState({ favorites: 0, daysRead: 45, progress: "8%" });
   const [lastRead, setLastRead] = useState({ book: "Matthieu", chapter: 5, totalChapters: 28 });
 
-  useEffect(() => {
-    async function loadDashboardData() {
-      try {
-        // 1. Récupérer la version de la Bible
-        const bibleData = await loadBibleData() as BibleData;
-        setVersion(bibleData.metadata.name);
+  // --- LOGIQUE DYNAMIQUE (MEMO) ---
+  // On calcule le nombre de livres par testament une seule fois
+  const bibleMeta = useMemo(() => {
+    const data = bibleDataRaw as BibleChapter;
+    const booksAT = new Set();
+    const booksNT = new Set();
 
-        // 2. Récupérer le nombre de favoris (depuis AsyncStorage)
+    data.verses.forEach((v) => {
+      if (v.book <= 39) booksAT.add(v.book);
+      else booksNT.add(v.book);
+    });
+
+    return { atCount: booksAT.size, ntCount: booksNT.size };
+  }, []);
+
+  // --- CHARGEMENT DES DONNÉES (STORAGE) ---
+  useEffect(() => {
+    const loadData = async () => {
+      try {
         const favsRaw = await AsyncStorage.getItem('@bible:bookmarks');
         if (favsRaw) {
           const favsArray = JSON.parse(favsRaw);
           setStats(prev => ({ ...prev, favorites: favsArray.length }));
         }
-
-        // 3. Récupérer la dernière lecture
-        const lastPosRaw = await AsyncStorage.getItem('@bible:last_position');
-        if (lastPosRaw) {
-          const lastPos = JSON.parse(lastPosRaw);
-          setLastRead({
-            book: lastPos.bookName,
-            chapter: lastPos.chapterNum,
-            totalChapters: lastPos.totalChapters || 28
-          });
-        }
       } catch (e) {
-        console.error("Erreur chargement stats", e);
+        console.error("Erreur lors du chargement des données", e);
       }
-    }
-    
-    loadDashboardData();
+    };
+    loadData();
   }, []);
 
   return (
     <SafeAreaView style={styles.main}>
-      {/* Header avec la couleur Marron de ta maquette */}
-      <ThemedView style={styles.header}>
-        <ThemedText style={styles.titleHeader}>Ma Bible</ThemedText>
-        <ThemedText style={styles.versionText}>Version {version}</ThemedText>
-      </ThemedView>
+      {/* HEADER */}
+      <View style={styles.header}>
+        <Text style={styles.titleHeader}>Ma Bible</Text>
+        <Text style={styles.versionText}>Version Louis Segond 1910</Text>
+      </View>
 
-      <ThemedView style={styles.body}>
-        {/* Verset du jour */}
-        <ThemedView style={styles.containerVerseOfTheDay}>
-          <ThemedText style={styles.titleVerseOfTheDay}>Verset du jour</ThemedText>
-          <ThemedText style={styles.textVerseOfTheDay}>
-            "Car Dieu a tant aimé le monde qu'il a donné son Fils unique..."
-          </ThemedText>
-          <ThemedText style={styles.textVerseOfTheDayReference}>Jean 3:16</ThemedText>
-        </ThemedView>
+      <ScrollView style={styles.body} showsVerticalScrollIndicator={false}>
+        
+        {/* SECTION : VERSET DU JOUR */}
+        <View style={styles.containerVerseOfTheDay}>
+          <Text style={styles.titleSectionCard}>Verset du jour</Text>
+          <Text style={styles.textVerse}>
+            "Car Dieu a tant aimé le monde qu'il a donné son Fils unique afin que quiconque croit en lui ne périsse point..."
+          </Text>
+          <Text style={styles.textReference}>Jean 3:16</Text>
+        </View>
 
-        {/* Continuer la lecture (Dynamique) */}
-        <ThemedView style={styles.containerContinuation}>
-          <ThemedText style={styles.titleReading}>Continuer la lecture</ThemedText>
-          <ThemedView style={styles.containerReading}>
-            <View style={styles.avatarContinuation}>
-              <AvatarElement 
-                rounded 
-                title={lastRead.book.substring(0, 2)} 
-                containerStyle={{ backgroundColor: '#8b4513' }} 
-                size={40} 
-              />
-            </View>
-            <ThemedView style={styles.textContinuation}>
-              <ThemedText style={styles.titleVerse}>{lastRead.book} {lastRead.chapter}</ThemedText>
-              <ThemedText style={styles.textTitle}>Dernière lecture</ThemedText>
-              <ThemedText style={styles.textChapter}>Chapitre {lastRead.chapter}/{lastRead.totalChapters}</ThemedText>
-            </ThemedView>
-          </ThemedView>
-        </ThemedView>
-
-        {/* Accès Rapide */}
-        <ThemedView style={styles.containerTestament}>
-          <ThemedText style={styles.titleTestament}>Accès rapide</ThemedText>
-          <View style={styles.row}>
-             <View style={styles.testamentCard}>
-                <ThemedText style={styles.cardTitle}>Ancien</ThemedText>
-                <ThemedText style={styles.cardSubtitle}>39 livres</ThemedText>
-             </View>
-             <View style={styles.testamentCard}>
-                <ThemedText style={styles.cardTitle}>Nouveau</ThemedText>
-                <ThemedText style={styles.cardSubtitle}>27 livres</ThemedText>
-             </View>
+        {/* SECTION : CONTINUER LA LECTURE */}
+        <Text style={styles.titleSection}>Continuer la lecture</Text>
+        <TouchableOpacity 
+          style={styles.containerReading}
+          onPress={() => router.push({ pathname: "/(tabs)/read/[bookId]", params: { bookId: "40", chapterId: "5" }})}
+        >
+          <Avatar 
+            rounded 
+            title="Mt" 
+            containerStyle={{ backgroundColor: '#8b4513' }} 
+            size={45} 
+          />
+          <View style={styles.textContinuation}>
+            <Text style={styles.bookTitle}>{lastRead.book} {lastRead.chapter}</Text>
+            <Text style={styles.subTitle}>Les Béatitudes</Text>
+            <Text style={styles.chapterInfo}>Chapitre {lastRead.chapter} / {lastRead.totalChapters}</Text>
           </View>
-        </ThemedView>
+        </TouchableOpacity>
 
-        {/* Statistiques */}
-        <ThemedView style={styles.conatinerStats}>
-          <StatBox label="Favoris" value={stats.favorites} />
-          <StatBox label="Jours lus" value={stats.daysRead} />
-          <StatBox label="Progression" value={stats.progress} />
-        </ThemedView>
-      </ThemedView>
+        {/* SECTION : ACCÈS RAPIDE (DYNAMIQUE) */}
+        <Text style={styles.titleSection}>Accès rapide</Text>
+        <View style={styles.row}>
+          <TouchableOpacity 
+            style={styles.testamentCard}
+            onPress={() => router.push({ pathname: "/(tabs)/read", params: { filter: 'AT' }})}
+          >
+            <Text style={styles.cardTitle}>Ancien Testament</Text>
+            <Text style={styles.cardSubtitle}>{bibleMeta.atCount} livres</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity 
+            style={[styles.testamentCard, { backgroundColor: '#A45A2A' }]}
+            onPress={() => router.push({ pathname: "/(tabs)/read", params: { filter: 'NT' }})}
+          >
+            <Text style={styles.cardTitle}>Nouveau Testament</Text>
+            <Text style={styles.cardSubtitle}>{bibleMeta.ntCount} livres</Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* SECTION : STATISTIQUES */}
+        <View style={styles.containerStats}>
+          <View style={styles.statBox}>
+            <Text style={styles.statValue}>{stats.favorites}</Text>
+            <Text style={styles.statLabel}>Favoris</Text>
+          </View>
+          <View style={styles.statBox}>
+            <Text style={styles.statValue}>{stats.daysRead}</Text>
+            <Text style={styles.statLabel}>Jours lus</Text>
+          </View>
+          <View style={styles.statBox}>
+            <Text style={styles.statValue}>{stats.progress}</Text>
+            <Text style={styles.statLabel}>Progression</Text>
+          </View>
+        </View>
+
+        {/* Petit espace en bas pour le scroll */}
+        <View style={{ height: 30 }} />
+      </ScrollView>
     </SafeAreaView>
   );
 }
 
-// Composant interne pour les stats
-function StatBox({ label, value }: { label: string, value: any }) {
-  return (
-    <ThemedView style={styles.statBox}>
-      <ThemedText style={styles.statValue}>{value}</ThemedText>
-      <ThemedText style={styles.statLabel}>{label}</ThemedText>
-    </ThemedView>
-  );
-}
-
+// --- STYLES CORRIGÉS POUR MATCH LE DESIGN ---
 const styles = StyleSheet.create({
   main: { flex: 1, backgroundColor: '#FDF8F2' },
-  header: { backgroundColor: '#8b4513', paddingBottom: 10, paddingTop: 70, alignItems: 'center' },
-  titleHeader: { fontSize: 24, fontWeight: 'bold', color: 'white', fontFamily: 'Georgia' },
-  versionText: { color: '#FFDAB9', fontSize: 12 },
-  body: { flex: 1, paddingHorizontal: 20 },
-  containerVerseOfTheDay: {
-    marginTop: 15,
-    padding: 20,
-    borderRadius: 15,
-    backgroundColor: 'white',
-    elevation: 3, // Ombre sur Android
-    shadowColor: '#000', // Ombre sur iOS
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
+  header: { 
+    backgroundColor: '#8b4513', 
+    paddingBottom: 30, 
+    paddingTop: 20, 
+    alignItems: 'center' 
   },
-  titleVerseOfTheDay: { fontSize: 16, fontWeight: 'bold', color: '#8b4513', marginBottom: 10 },
-  textVerseOfTheDay: { fontSize: 14, fontStyle: 'italic', color: '#444', lineHeight: 20 },
-  textVerseOfTheDayReference: { fontSize: 13, color: '#8b4513', marginTop: 10, fontWeight: '600' },
-  containerContinuation: { marginTop: 15 },
+  titleHeader: { fontSize: 32, fontWeight: 'bold', color: 'white', fontFamily: 'serif' },
+  versionText: { color: '#FFDAB9', fontSize: 14, marginTop: 5 },
+  
+  body: { flex: 1, paddingHorizontal: 20 },
+  
+  titleSection: { fontSize: 18, fontWeight: 'bold', color: '#333', marginTop: 25, marginBottom: 12 },
+  
+  // Cartes blanches
+  containerVerseOfTheDay: {
+    marginTop: 20,
+    padding: 20,
+    borderRadius: 20,
+    backgroundColor: 'white',
+    borderWidth: 1,
+    borderColor: '#E0C9A6',
+  },
   containerReading: {
     flexDirection: 'row',
     padding: 15,
-    borderRadius: 15,
+    borderRadius: 20,
     backgroundColor: 'white',
     alignItems: 'center',
-    elevation: 3, // Ombre sur Android
-    shadowColor: '#000', // Ombre sur iOS
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
+    borderWidth: 1,
+    
+    borderColor: '#E0C9A6',
   },
-  titleReading: { fontSize: 16, fontWeight: 'bold', marginBottom: 10 },
-  avatarContinuation: { marginRight: 15 },
-  textContinuation: { flex: 1 },
-  titleVerse: { fontSize: 16, fontWeight: 'bold' },
-  textTitle: { color: '#666', fontSize: 13 },
-  textChapter: { fontSize: 12, color: '#8b4513', fontWeight: 'bold' },
-  containerTestament: { marginTop: 15 },
-  titleTestament: { fontSize: 16, fontWeight: 'bold', marginBottom: 5 },
+  
+  // Textes internes
+  titleSectionCard: { fontSize: 16, fontWeight: 'bold', color: '#8b4513', marginBottom: 10 },
+  textVerse: { fontSize: 15, fontStyle: 'italic', color: '#555', lineHeight: 22 },
+  textReference: { fontSize: 14, color: '#8b4513', marginTop: 10, fontWeight: 'bold' },
+  
+  textContinuation: { marginLeft: 15 },
+  bookTitle: { fontSize: 16, fontWeight: 'bold', color: '#333' },
+  subTitle: { fontSize: 13, color: '#999' },
+  chapterInfo: { fontSize: 12, color: '#8b4513', fontWeight: 'bold', marginTop: 2 },
+
+  // Testaments
   row: { flexDirection: 'row', gap: 15 },
   testamentCard: {
     flex: 1,
     backgroundColor: '#8b4513',
-    padding: 20,
-    borderRadius: 15,
+    paddingVertical: 25,
+    borderRadius: 20,
     alignItems: 'center',
   },
-  cardTitle: { color: 'white', fontSize: 15, fontWeight: 'bold', textAlign: 'center' },
-  cardSubtitle: { color: '#FFDAB9', fontSize: 11 },
-  conatinerStats: {
+  cardTitle: { color: 'white', fontSize: 18, fontWeight: 'bold', textAlign: 'center' },
+  cardSubtitle: { color: '#FFDAB9', fontSize: 13, marginTop: 4 },
+
+  // Stats
+  containerStats: {
     flexDirection: 'row',
     backgroundColor: 'white',
     borderRadius: 20,
-    marginTop: 10,
-    padding: 15,
+    marginTop: 20,
+    paddingVertical: 20,
     justifyContent: 'space-around',
-    borderColor: '#8b4513',
-    borderWidth: 1
+    borderWidth: 1,
+    borderColor: '#E0C9A6',
   },
   statBox: { alignItems: 'center' },
-  statValue: { color: '#8b4513', fontWeight: 'bold', fontSize: 20 },
-  statLabel: { color: '#666', fontSize: 12 },
+  statValue: { color: '#8b4513', fontWeight: 'bold', fontSize: 24 },
+  statLabel: { color: '#999', fontSize: 13 },
 });
