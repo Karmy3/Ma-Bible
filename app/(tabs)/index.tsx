@@ -233,8 +233,8 @@ const styles = StyleSheet.create({
   main: { flex: 1, backgroundColor: '#FDF8F2' },
   header: { 
     backgroundColor: '#8b4513', 
-    paddingBottom: 30, 
-    paddingTop: 20, 
+    paddingBottom: 10, 
+    paddingTop: 70, 
     alignItems: 'center' 
   },
   titleHeader: { fontSize: 32, fontWeight: 'bold', color: 'white', fontFamily: 'serif' },

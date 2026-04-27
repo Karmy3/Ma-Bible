@@ -104,8 +104,8 @@ const styles = StyleSheet.create({
 },
   header: { 
     backgroundColor: '#8b4513', 
-    paddingTop: 20,
-    paddingVertical: 20, 
+    paddingTop: 90, 
+    paddingBottom: 10,
     alignItems: 'center'
   },
   headerTitle: 
