@@ -2,12 +2,27 @@ import bibleDataRaw from '@/assets/data/FR-Français/segond_1910.json';
 import { BibleChapter } from '@/type/read';
 import { useRouter } from 'expo-router';
 import React, { useMemo, useState } from 'react';
-import { FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { FlatList, StyleSheet, Text, TouchableOpacity, View, SectionList } from 'react-native';
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function BookListScreen() {
   const router = useRouter();
   const [filter, setFilter] = useState('AT');
+
+  const CATEGORY_MAP = [
+    { lastId: 5, label: "PENTATEUQUE" },
+    { lastId: 17, label: "LES HISTORIQUES" },
+    { lastId: 22, label: "POÉTIQUE" },
+    { lastId: 39, label: "PROPHÉTIQUE" },
+    { lastId: 43, label: "ÉVANGILE" },
+    { lastId: 44, label: "HISTORIQUE" }, // Actes
+    { lastId: 65, label: "ÉPÎTRE" },
+    { lastId: 66, label: "PROPHÉTIQUE" }, // Apocalypse
+  ];
+  const getCategory = (bookId: number): string => {
+    const category = CATEGORY_MAP.find(range => bookId <= range.lastId);
+    return category ? category.label : "AUTRE";
+  };
 
   //La simulation de la liste des livres
   /*
@@ -33,6 +48,7 @@ export default function BookListScreen() {
           id: v.book,
           name: v.book_name,
           short: v.book_name.length > 2 ? v.book_name.substring(0, 2) : v.book_name,
+          category: getCategory(v.book),
           chapters: 0,
           testament: v.book <= 39 ? 'AT' : 'NT',
         });
@@ -46,9 +62,25 @@ export default function BookListScreen() {
     return Array.from(booksMap.values());
   }, []);
 
-  const filteredBooks = useMemo(() => {
-      return BOOKS.filter(book => book.testament === filter);
-    }, [BOOKS, filter]);
+  const sections = useMemo(() => {
+    // 1. On filtre d'abord par Testament (AT ou NT) selon l'onglet actif
+    const filteredByTestament = BOOKS.filter(book => book.testament === filter);
+
+    // 2. On groupe par catégorie
+    const groups: { [key: string]: any[] } = {};
+    filteredByTestament.forEach(book => {
+      if (!groups[book.category]) {
+        groups[book.category] = [];
+      }
+      groups[book.category].push(book);
+    });
+
+    // 3. On formate pour la SectionList
+    return Object.keys(groups).map(category => ({
+      title: category,
+      data: groups[category],
+    }));
+  }, [filter, BOOKS]); // Se recalcule quand on change d'onglet
 
   const renderBook = ({ item }: any) => (
     <TouchableOpacity 
@@ -82,16 +114,17 @@ export default function BookListScreen() {
         </TouchableOpacity>
       </View>
 
-      <FlatList
-        data={filteredBooks}
+      <SectionList
+        sections={sections}
         keyExtractor={(item) => item.id.toString()}
         renderItem={renderBook}
+        renderSectionHeader={({ section: { title } }) => (
+          <View style={styles.categoryHeader}>
+            <Text style={styles.categoryTitle}>{title}</Text>
+          </View>
+        )}
         contentContainerStyle={styles.listContent}
-        ListHeaderComponent={
-          <Text style={styles.sectionTitle}>
-            {filter === 'AT' ? 'LIVRES DE L\'ANCIEN TESTAMENT' : 'LIVRES DU NOUVEAU TESTAMENT'}
-          </Text>
-        }
+        stickySectionHeadersEnabled={false}
       />
     </SafeAreaView>
   );
@@ -196,5 +229,18 @@ const styles = StyleSheet.create({
   { 
     fontSize: 24, 
     color: '#CCC' 
+},
+categoryHeader: {
+  backgroundColor: '#F5F1E6',
+  paddingVertical: 10,
+  paddingHorizontal: 5,
+  marginTop: 15,
+},
+categoryTitle: {
+  fontSize: 14,
+  fontWeight: 'bold',
+  color: '#A4480A',
+  letterSpacing: 1,
+  textTransform: 'uppercase',
 }
 });
